@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avocabot - Assistant Keto</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #8BC34A;
+            --secondary-color: #689F38;
+            --accent-color: #FF9800;
+            --light-color: #F1F8E9;
+            --dark-color: #33691E;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: transparent; min-height: 100vh; padding: 0; overflow: auto; }
+        .floating-chatbot { position: fixed; bottom: 20px; right: 20px; z-index: 1000; }
+        .chatbot-icon { width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%); display: flex; justify-content: center; align-items: center; box-shadow: var(--shadow); cursor: pointer; transition: all 0.3s ease; border: 2px solid white; }
+        .chatbot-icon:hover { transform: scale(1.1); }
+        .chatbot-icon img { width: 70%; height: 70%; object-fit: contain; }
+        .chatbot-container { width: 350px; height: 500px; background-color: white; border-radius: 15px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; position: absolute; bottom: 70px; right: 0; opacity: 0; transform: translateY(20px); transition: all 0.3s ease; pointer-events: none; }
+        .chatbot-container.active { opacity: 1; transform: translateY(0); pointer-events: all; }
+        .chat-header { background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%); color: white; padding: 15px; text-align: center; position: relative; display: flex; align-items: center; justify-content: center; }
+        .bot-avatar { width: 30px; height: 30px; border-radius: 50%; margin-right: 10px; object-fit: cover; border: 2px solid white; }
+        .chat-header h2 { font-size: 1.1rem; font-weight: 500; }
+        .close-chat { position: absolute; right: 15px; cursor: pointer; }
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; background-color: var(--light-color); display: flex; flex-direction: column; gap: 10px; }
+        .message { max-width: 80%; padding: 10px 15px; border-radius: 18px; line-height: 1.4; animation: fadeIn 0.3s ease; word-wrap: break-word; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .bot-message { background-color: white; border-bottom-left-radius: 5px; align-self: flex-start; box-shadow: var(--shadow); }
+        .user-message { background-color: var(--secondary-color); color: white; border-bottom-right-radius: 5px; align-self: flex-end; }
+        .chat-input { display: flex; padding: 15px; background-color: white; border-top: 1px solid #ddd; }
+        .chat-input input { flex: 1; padding: 12px 15px; border: 1px solid #ddd; border-radius: 25px; outline: none; font-size: 14px; }
+        .chat-input button { background-color: var(--primary-color); color: white; border: none; border-radius: 50%; width: 40px; height: 40px; margin-left: 10px; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: background-color 0.3s; }
+        .chat-input button:hover { background-color: var(--dark-color); }
+        .typing-indicator { display: none; padding: 10px; background-color: white; border-radius: 18px; align-self: flex-start; box-shadow: var(--shadow); margin-bottom: 10px; }
+        .typing-dot { width: 8px; height: 8px; background-color: #999; border-radius: 50%; display: inline-block; margin: 0 2px; animation: typingAnimation 1.4s infinite ease-in-out; }
+        .typing-dot:nth-child(1) { animation-delay: 0s; } .typing-dot:nth-child(2) { animation-delay: 0.2s; } .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typingAnimation { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+        .suggestions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 15px; background-color: white; border-top: 1px solid #eee; }
+        .suggestion-chip { background-color: var(--light-color); color: var(--dark-color); padding: 8px 15px; border-radius: 18px; font-size: 12px; cursor: pointer; transition: background-color 0.3s; }
+        .suggestion-chip:hover { background-color: var(--secondary-color); color: white; }
+        @media (max-width: 480px) {
+            .chatbot-container { width: 100%; height: 100vh; bottom: 0; right: 0; border-radius: 0; }
+            .floating-chatbot { bottom: 10px; right: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-chatbot">
+        <div class="chatbot-icon" id="chatbot-icon">
+            <img src="http://ketosansstress.com/wp-content/uploads/2025/09/keto_bot.png" alt="Avocabot" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2250%22 fill=%22%238BC34A%22/><text x=%2250%22 y=%2260%22 font-family=%22Arial%22 font-size=%2240%22 text-anchor=%22middle%22 fill=%22white%22>A</text></svg>'">
+        </div>
+        
+        <div class="chatbot-container" id="chatbot-container">
+            <div class="chat-header">
+                <img src="http://ketosansstress.com/wp-content/uploads/2025/09/keto_bot.png" alt="Avocabot" class="bot-avatar" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2250%22 fill=%22%238BC34A%22/><text x=%2250%22 y=%2260%22 font-family=%22Arial%22 font-size=%2240%22 text-anchor=%22middle%22 fill=%22white%22>A</text></svg>'">
+                <h2>Avocabot - Assistant Keto</h2>
+                <div class="close-chat" id="close-chat"><i class="fas fa-times"></i></div>
+            </div>
+            
+            <div class="chat-messages" id="chat-messages">
+                <div class="message bot-message">Bonjour ! Je suis Avocabot, votre assistant spécialisé dans le régime cétogène. 🥑 Comment puis-je vous aider ?</div>
+                <div class="typing-indicator" id="typing-indicator">
+                    <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+                </div>
+            </div>
+            
+            <div class="suggestions">
+                <div class="suggestion-chip" data-query="Qu'est-ce que la cétose ?">Qu'est-ce que la cétose ?</div>
+                <div class="suggestion-chip" data-query="Liste d'aliments keto">Liste d'aliments keto</div>
+                <div class="suggestion-chip" data-query="Recette keto simple">Recette keto simple</div>
+            </div>
+            
+            <div class="chat-input">
+                <input type="text" id="user-input" placeholder="Posez votre question...">
+                <button id="send-button"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatbotIcon = document.getElementById('chatbot-icon');
+            const chatbotContainer = document.getElementById('chatbot-container');
+            const closeChat = document.getElementById('close-chat');
+            const chatMessages = document.getElementById('chat-messages');
+            const userInput = document.getElementById('user-input');
+            const sendButton = document.getElementById('send-button');
+            const typingIndicator = document.getElementById('typing-indicator');
+            const suggestionChips = document.querySelectorAll('.suggestion-chip');
+            
+            // --- GESTION DE L'INTERFACE ---
+            chatbotIcon.addEventListener('click', () => chatbotContainer.classList.toggle('active'));
+            closeChat.addEventListener('click', () => chatbotContainer.classList.remove('active'));
+
+            // --- FONCTIONS DU CHAT ---
+            function addMessage(text, isUser = false) {
+                const messageDiv = document.createElement('div');
+                messageDiv.classList.add('message', isUser ? 'user-message' : 'bot-message');
+                messageDiv.textContent = text;
+                chatMessages.insertBefore(messageDiv, typingIndicator);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            function showTypingIndicator() {
+                typingIndicator.style.display = 'block';
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            function hideTypingIndicator() {
+                typingIndicator.style.display = 'none';
+            }
+
+            // --- LOGIQUE PRINCIPALE ---
+            async function processQuery(query) {
+                addMessage(query, true);
+                showTypingIndicator();
+
+                try {
+                    // On envoie la question à notre propre serveur (backend)
+                    const response = await fetch('/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ query: query })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`Erreur HTTP: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    hideTypingIndicator();
+                    addMessage(data.reply);
+
+                } catch (error) {
+                    hideTypingIndicator();
+                    addMessage("Désolé, une erreur technique est survenue. Veuillez réessayer.");
+                    console.error("Erreur:", error);
+                }
+            }
+
+            function handleSend() {
+                const query = userInput.value.trim();
+                if (query) {
+                    processQuery(query);
+                    userInput.value = ''; // Vider l'input après envoi
+                }
+            }
+            
+            // --- ÉVÉNEMENTS ---
+            sendButton.addEventListener('click', handleSend);
+            userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleSend(); });
+
+            suggestionChips.forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const query = chip.getAttribute('data-query');
+                    userInput.value = query;
+                    handleSend();
+                    userInput.focus();
+                });
+            });
+        });
+    </script>
+</body>
+</html>
